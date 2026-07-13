@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>CourageLog</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #000000;
+            --glass-bg: rgba(28, 28, 30, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #F2F2F7;
+            --text-sub: #AEAEB2;
+            --accent: #0A84FF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom) 20px;
+            background: radial-gradient(circle at top, #1a1a2e 0%, #000000 100%);
+            background-attachment: fixed;
+        }
+
+        h1 {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin: 20px 0 10px 0;
+            background: -webkit-linear-gradient(0deg, #fff, #a1a1a6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-sub);
+            font-size: 15px;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        /* Input Form */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input[type="text"] {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 15px;
+            color: white;
+            font-size: 17px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+        }
+
+        .slider-group label {
+            font-size: 15px;
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #ffffff;
+            margin-top: -10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: var(--glass-border);
+            border-radius: 2px;
+        }
+
+        .dread-value {
+            font-weight: 600;
+            font-size: 17px;
+            color: #FF453A;
+            min-width: 20px;
+            text-align: right;
+        }
+
+        button.primary {
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        button.primary:active {
+            transform: scale(0.97);
+        }
+
+        /* Log List */
+        .log-item {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .log-title {
+            font-size: 17px;
+            font-weight: 500;
+        }
+
+        .pill {
+            background: rgba(255, 69, 58, 0.2);
+            color: #FF453A;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .complete-area {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+
+        .complete-area.active {
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Gemini Ombre Animation */
+        .gemini-glow {
+            position: relative;
+        }
+        
+        .gemini-glow::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570, #4285f4);
+            background-size: 300%;
+            border-radius: 22px;
+            z-index: -1;
+            animation: aurora 2s ease-out forwards;
+            opacity: 0;
+        }
+
+        .trigger-glow::before {
+            opacity: 1;
+        }
+
+        @keyframes aurora {
+            0% { background-position: 0% 50%; opacity: 0; }
+            20% { opacity: 1; }
+            100% { background-position: 100% 50%; opacity: 0; }
+        }
+
+        /* Chart Area */
+        .chart-container {
+            position: relative;
+            height: 200px;
+            width: 100%;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin: 30px 0 15px 0;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CourageLog</h1>
+    <p class="subtitle">Log your intended exposures for the day. Prove your forecaster wrong.</p>
+
+    <div class="card">
+        <div class="input-group">
+            <input type="text" id="actionInput" placeholder="What will you face today?" autocomplete="off">
+            
+            <div class="slider-group">
+                <label>Predicted Dread</label>
+                <input type="range" id="dreadSlider" min="1" max="10" value="7" oninput="document.getElementById('dreadVal').innerText = this.value">
+                <span class="dread-value" id="dreadVal">7</span>
+            </div>
+            
+            <button class="primary" onclick="addLog()">Add to Today's Reps</button>
+        </div>
+    </div>
+
+    <div class="card" id="statsCard" style="display: none;">
+        <h3 style="font-size: 15px; color: var(--text-sub); margin-bottom: 10px;">The Reality Gap</h3>
+        <div class="chart-container">
+            <canvas id="realityChart"></canvas>
+        </div>
+    </div>
+
+    <h2>Today's Exposures</h2>
+    <div class="card" id="pendingList">
+        <p style="color: var(--text-sub); font-size: 15px; text-align: center; padding: 10px 0;">No reps lined up yet. Add one above.</p>
+    </div>
+
+    <h2>History</h2>
+    <div class="card" id="completedList">
+        <p style="color: var(--text-sub); font-size: 15px; text-align: center; padding: 10px 0;">Your completed exposures will appear here.</p>
+    </div>
+
+    <script>
+        let logs = JSON.parse(localStorage.getItem('courageLogs')) || [];
+        let chartInstance = null;
+
+        function saveLogs() {
+            localStorage.setItem('courageLogs', JSON.stringify(logs));
+        }
+
+        function addLog() {
+            const input = document.getElementById('actionInput');
+            const dread = document.getElementById('dreadSlider');
+            
+            if (input.value.trim() === '') return;
+
+            const newLog = {
+                id: Date.now(),
+                action: input.value,
+                predicted: parseInt(dread.value),
+                actual: null,
+                completed: false,
+                date: new Date().toLocaleDateString()
+            };
+
+            logs.unshift(newLog);
+            saveLogs();
+            
+            // Reset input for multi-logging
+            input.value = '';
+            dread.value = 7;
+            document.getElementById('dreadVal').innerText = 7;
+            
+            renderLists();
+        }
+
+        function triggerCompletionUI(id, cardElement) {
+            // Trigger Gemini Ombre Glow
+            cardElement.classList.add('trigger-glow');
+            
+            // Trigger Confetti
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#4285f4', '#9b72cb', '#d96570', '#ffffff']
+            });
+
+            setTimeout(() => {
+                cardElement.classList.remove('trigger-glow');
+                renderLists();
+            }, 1500);
+        }
+
+        function completeLog(id) {
+            const log = logs.find(l => l.id === id);
+            const actualSlider = document.getElementById(`actualSlider-${id}`);
+            
+            log.actual = parseInt(actualSlider.value);
+            log.completed = true;
+            saveLogs();
+
+            const cardElement = document.getElementById(`log-card-${id}`);
+            triggerCompletionUI(id, cardElement);
+        }
+
+        function toggleCompleteArea(id) {
+            const area = document.getElementById(`complete-area-${id}`);
+            area.classList.toggle('active');
+        }
+
+        function renderLists() {
+            const pendingList = document.getElementById('pendingList');
+            const completedList = document.getElementById('completedList');
+            
+            const pending = logs.filter(l => !l.completed);
+            const completed = logs.filter(l => l.completed);
+
+            // Render Pending
+            if (pending.length === 0) {
+                pendingList.innerHTML = `<p style="color: var(--text-sub); font-size: 15px; text-align: center; padding: 10px 0;">All clear. Great job.</p>`;
+            } else {
+                pendingList.innerHTML = pending.map(log => `
+                    <div class="log-item gemini-glow" id="log-card-${log.id}">
+                        <div class="log-header" onclick="toggleCompleteArea(${log.id})">
+                            <span class="log-title">${log.action}</span>
+                            <span class="pill">Pred: ${log.predicted}</span>
+                        </div>
+                        <div class="complete-area" id="complete-area-${log.id}">
+                            <p style="font-size: 14px; color: var(--text-sub);">How bad was it actually?</p>
+                            <div class="slider-group">
+                                <label>Actual Dread</label>
+                                <input type="range" id="actualSlider-${log.id}" min="1" max="10" value="5" oninput="document.getElementById('actualVal-${log.id}').innerText = this.value">
+                                <span class="dread-value" id="actualVal-${log.id}" style="color: #32D74B;">5</span>
+                            </div>
+                            <button class="primary" style="background: var(--accent); color: white;" onclick="completeLog(${log.id})">Log Reality</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Render Completed
+            if (completed.length === 0) {
+                completedList.innerHTML = `<p style="color: var(--text-sub); font-size: 15px; text-align: center; padding: 10px 0;">Nothing here yet.</p>`;
+            } else {
+                completedList.innerHTML = completed.map(log => `
+                    <div class="log-item" style="opacity: 0.7;">
+                        <div class="log-header">
+                            <span class="log-title" style="text-decoration: line-through;">${log.action}</span>
+                            <div style="display: flex; gap: 8px;">
+                                <span class="pill" style="background: rgba(255,255,255,0.1); color: #AEAEB2;">Pred: ${log.predicted}</span>
+                                <span class="pill" style="background: rgba(50,215,75,0.2); color: #32D74B;">Act: ${log.actual}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            updateChart(completed);
+        }
+
+        function updateChart(completedLogs) {
+            const statsCard = document.getElementById('statsCard');
+            if (completedLogs.length === 0) {
+                statsCard.style.display = 'none';
+                return;
+            }
+            
+            statsCard.style.display = 'block';
+
+            // Take last 10 completed for clarity
+            const recentLogs = completedLogs.slice(0, 10).reverse();
+            
+            const labels = recentLogs.map((_, i) => `Rep ${i+1}`);
+            const predictedData = recentLogs.map(l => l.predicted);
+            const actualData = recentLogs.map(l => l.actual);
+
+            const ctx = document.getElementById('realityChart').getContext('2d');
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Predicted Dread',
+                            data: predictedData,
+                            borderColor: '#FF453A',
+                            backgroundColor: 'rgba(255, 69, 58, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Actual Dread',
+                            data: actualData,
+                            borderColor: '#32D74B',
+                            backgroundColor: 'rgba(50, 215, 75, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#AEAEB2', font: { family: '-apple-system' } } }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 10,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#AEAEB2' }
+                        },
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: '#AEAEB2' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initial Render
+        renderLists();
+    </script>
+</body>
+</html>
